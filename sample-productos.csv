@@ -1,5 +1,5 @@
 grupo,producto,descripcion,imagen_url,variante,precio_usd,stock,activo,orden
-GLP-1 / Peso,Tirzepatida,Pérdida de peso y control de glucosa. Menos potente que la Retatrutida. Agonista de GLP-1 y GIP.,,10mg,45,6,SI,1
+GLP-1 / Peso,Tirzepatida,Pérdida de peso y control de glucosa. Menos potente que la Retatrutida. Agonista de GLP-1 y GIP.,https://drive.google.com/file/d/1zPMg4CDxyQVS01Z_k4lYX1mfmGydCmAl/view?usp=drive_link,10mg,45,6,SI,1
 GLP-1 / Peso,GLA-3 RT,"Menos apetito, mejor sensibilidad a la insulina, control de glucosa, aumenta el gasto calórico. Agonista GLP1/GIP/GLUCAGON.",,10mg,65,25,SI,2
 GLP-1 / Peso,GLA-3 RT,"Menos apetito, mejor sensibilidad a la insulina, control de glucosa, aumenta el gasto calórico. Agonista GLP1/GIP/GLUCAGON.",,20mg,110,4,SI,2
 GH / Hormona crecimiento,Tesamorelin,Reducir grasa abdominal visceral vía hormona de crecimiento.,,10mg,80,9,SI,3
