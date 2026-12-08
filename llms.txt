@@ -1,0 +1,35 @@
+# AminoLabAr
+
+> AminoLabAr es una tienda online argentina de péptidos de investigación. Comparte los certificados de análisis (COA) de sus productos. Los pedidos se arman en el catálogo web y se envían por WhatsApp. Productos para uso exclusivo en investigación de laboratorio, no para consumo humano.
+
+- Catálogo: https://aminolabarweb.vercel.app/
+- Precios: en dólares (USD); en pesos se calculan con el dólar blue (venta) del día.
+- Medios de pago: transferencia bancaria o cripto (USDT, con descuento).
+- Contacto: WhatsApp +54 9 221 522-7060 (https://wa.me/5492215227060) · info@aminolabar.com
+
+## Catálogo
+
+### GLP-1 / Peso
+- [Tirzepatida](https://aminolabarweb.vercel.app/#grupo-glp-1-peso): 10mg: USD 45
+- [GLA-3 RT](https://aminolabarweb.vercel.app/#grupo-glp-1-peso): 10mg: USD 65; 20mg: USD 110
+
+### GH / Hormona crecimiento
+- [Tesamorelin](https://aminolabarweb.vercel.app/#grupo-gh-hormona-crecimiento): 10mg: USD 80
+- [CJC-1295 Sin DAC + Ipamorelin](https://aminolabarweb.vercel.app/#grupo-gh-hormona-crecimiento): 10mg (5mg c/u): USD 65
+
+### Recuperación
+- [BPC-157 + TB-500](https://aminolabarweb.vercel.app/#grupo-recuperacion): 10mg (5mg c/u): USD 70
+- [BEAST100 (BPC-157 + TB-500 Fragment + GHK-Cu + KPV + Cartalax)](https://aminolabarweb.vercel.app/#grupo-recuperacion): 100mg (50mg GHK, 10mg BPC, 10mg TB, 10mg KPV, 20mg CART): USD 140
+
+### Piel / Cobre
+- [GHK-Cu](https://aminolabarweb.vercel.app/#grupo-piel-cobre): 50mg: USD 40
+- [AHK-Cu](https://aminolabarweb.vercel.app/#grupo-piel-cobre): 50mg: USD 40
+
+### Bronceado
+- [Melanotan II](https://aminolabarweb.vercel.app/#grupo-bronceado): 10mg: USD 55
+
+### Cognitivo
+- [Adamax1032](https://aminolabarweb.vercel.app/#grupo-cognitivo): 10mg: USD 90
+
+### Insumo (agua)
+- [Agua Bacteriostatica](https://aminolabarweb.vercel.app/#grupo-insumo-agua): 3ml: USD 10; 10ml: USD 15

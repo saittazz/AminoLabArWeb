@@ -1,0 +1,36 @@
+# Buscadores e IA: PERMITIR
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+# Entrenamiento de modelos: BLOQUEAR (decisión de negocio, se puede revertir)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+# Google-Extended: bloquearlo también corta el grounding en la app de Gemini.
+# Se deja permitido para poder aparecer ahí.
+User-agent: Google-Extended
+Allow: /
+
+# Resto
+User-agent: *
+Allow: /
+
+Sitemap: https://aminolabarweb.vercel.app/sitemap.xml
