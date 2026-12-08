@@ -130,16 +130,36 @@ a, button, label, input { touch-action: manipulation; }
   line-height: .95;
 }
 
+.intro { display: grid; justify-items: start; }
+
+/* Plegada muestra 3 líneas y la última se desvanece; al desplegarse, el desvanecido se retira de a poco. */
+@property --desvanecer {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 .descripcion {
+  --desvanecer: 0px;
   max-width: 34rem;
   margin-top: 16px;
+  overflow: clip;
   color: var(--texto-2);
   font-size: 1.0625rem;
   line-height: 1.55;
   white-space: pre-line;
   overflow-wrap: anywhere;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--desvanecer)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--desvanecer)), transparent);
+  transition: --desvanecer .45s var(--llegada);
 }
+.descripcion.plegada {
+  --desvanecer: 1.6em;
+  max-height: calc(1.55em * 3);
+}
+/* Si el texto entra completo, no hace falta desvanecer nada. */
+.descripcion.plegada.entera { --desvanecer: 0px; }
 .descripcion .esqueleto-linea { max-width: 26rem; }
+.descripcion-boton { margin: 2px 0 -12px; }
 
 .lecturas {
   display: grid;

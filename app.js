@@ -485,6 +485,30 @@ const linkWhatsApp = (t) => `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURICo
 
 function renderDescripcion(texto) {
   $("#descripcion").textContent = texto || DESCRIPCION_POR_DEFECTO;
+  prepararDescripcionEncabezado();
+}
+
+// La descripción del encabezado empieza plegada; "Ver más" aparece solo si el texto no entra.
+function prepararDescripcionEncabezado() {
+  const desc = $("#descripcion");
+  if (!desc.classList.contains("plegada") || desc.querySelector(".esqueleto")) return;
+  desc.classList.remove("entera");
+  const cortada = desc.scrollHeight > desc.clientHeight + 2;
+  desc.classList.toggle("entera", !cortada);
+  $("#descripcion-boton").hidden = !cortada;
+}
+
+function alternarDescripcion() {
+  const desc = $("#descripcion");
+  const boton = $("#descripcion-boton");
+  const desde = desc.offsetHeight;
+  const plegada = desc.classList.toggle("plegada");
+  const hasta = desc.offsetHeight;
+  boton.textContent = plegada ? "Ver más" : "Ver menos";
+  boton.setAttribute("aria-expanded", String(!plegada));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && desc.animate) {
+    desc.animate({ height: [`${desde}px`, `${hasta}px`] }, { duration: 450, easing: "cubic-bezier(.16, 1, .3, 1)" });
+  }
 }
 
 // Las condiciones salen de CONFIG: si cambian ahí, el encabezado se actualiza solo.
@@ -1167,9 +1191,16 @@ function conectarEventos() {
   let timerResize;
   window.addEventListener("resize", () => {
     clearTimeout(timerResize);
-    timerResize = setTimeout(prepararDescripciones, 150);
+    timerResize = setTimeout(() => {
+      prepararDescripciones();
+      prepararDescripcionEncabezado();
+    }, 150);
   });
-  document.fonts?.ready.then(prepararDescripciones);
+  document.fonts?.ready.then(() => {
+    prepararDescripciones();
+    prepararDescripcionEncabezado();
+  });
+  $("#descripcion-boton").addEventListener("click", alternarDescripcion);
 
   // Al volver a la pestaña después de un rato, refrescamos la cotización enseguida.
   document.addEventListener("visibilitychange", () => {
