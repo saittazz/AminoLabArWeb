@@ -10,6 +10,7 @@ const CONFIG = {
   DOLAR_FALLBACK: 1565,
   DESCUENTO_USDT: 0.05,
   MIN_UNIDADES_ENVIO_GRATIS: 2,
+  MOSTRAR_AVISO: false, // ventana "Antes de entrar" al abrir la web: true para mostrarla
 };
 
 const DOLAR_API = "https://dolarapi.com/v1/dolares/blue";
@@ -1183,6 +1184,10 @@ const URL_SALIR = "https://www.google.com";
 
 function iniciarAviso() {
   const aviso = $("#aviso");
+  if (!CONFIG.MOSTRAR_AVISO) {
+    aviso?.remove();
+    return;
+  }
   if (!aviso || typeof aviso.showModal !== "function") return;
   const casillas = [...aviso.querySelectorAll(".aviso-input")];
   const entrar = $("#aviso-entrar");
