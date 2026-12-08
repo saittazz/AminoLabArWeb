@@ -1258,6 +1258,7 @@ function iniciarAviso() {
 
 function iniciar() {
   iniciarAviso();
+  $("#wa-flotante").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("Hola! Tengo una consulta.")}`;
   esqueletoCatalogo = $("#catalogo").innerHTML;
   esqueletoChips = $("#chips-lista").innerHTML;
   renderDatos();

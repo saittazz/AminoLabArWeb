@@ -780,6 +780,85 @@ a, button, label, input { touch-action: manipulation; }
 .contador { display: inline-block; }
 .contador.rebote { animation: rebote .5s var(--llegada); }
 
+/* ---------- Botón flotante de WhatsApp ---------- */
+
+/* Siempre visible abajo a la derecha; sube cuando aparece la barra del carrito y queda bajo el velo del panel. */
+.wa-flotante {
+  --sube: 0px;
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 35;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: var(--acento);
+  box-shadow: 0 2px 4px rgba(14, 107, 78, .2), 0 14px 32px -10px rgba(14, 107, 78, .55);
+  color: #fff;
+  text-decoration: none;
+  translate: 0 var(--sube);
+  animation: wa-entra .7s var(--llegada) .6s both;
+  transition: translate .5s var(--llegada), box-shadow .2s, scale .15s var(--llegada);
+}
+body.con-barra .wa-flotante { --sube: -70px; }
+
+/* Dos latidos al llegar, como el punto de la cotización, y después quieto. */
+.wa-flotante::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--acento);
+  animation: wa-latido 2.4s var(--llegada) 1.4s 2 both;
+}
+/* Capa de estado al pasar o presionar, igual que en los botones. */
+.wa-flotante::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  transition: opacity .15s;
+  pointer-events: none;
+}
+.wa-flotante:active { scale: .94; }
+.wa-flotante:active::after { opacity: .14; }
+.wa-flotante:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+
+.wa-flotante-logo { width: 24px; height: 24px; flex: 0 0 24px; fill: currentColor; }
+
+/* El texto se despliega al pasar el mouse (solo con puntero). */
+.wa-flotante-texto {
+  max-width: 0;
+  overflow: hidden;
+  font-size: .9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transition: max-width .45s var(--llegada), margin .45s var(--llegada), opacity .2s;
+}
+
+@media (hover: hover) {
+  .wa-flotante:hover { box-shadow: 0 2px 4px rgba(14, 107, 78, .22), 0 18px 40px -10px rgba(14, 107, 78, .65); }
+  .wa-flotante:hover::after { opacity: .08; }
+  .wa-flotante:hover .wa-flotante-texto,
+  .wa-flotante:focus-visible .wa-flotante-texto { max-width: 8rem; margin-left: 10px; opacity: 1; transition-delay: 0s, 0s, .1s; }
+}
+
+@keyframes wa-entra {
+  from { opacity: 0; filter: blur(6px); transform: translateY(16px) scale(.85); }
+}
+@keyframes wa-latido {
+  0% { opacity: .45; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(1.6); }
+}
+
 /* ---------- Panel del carrito ---------- */
 
 /* Velo: el catálogo queda desenfocado detrás del panel. */
