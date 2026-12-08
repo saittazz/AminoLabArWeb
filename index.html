@@ -125,5 +125,33 @@ Escribinos por WhatsApp para consultar por un producto o solicitar su COA.">
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sr-only" id="anuncio" aria-live="polite"></div>
+
+  <dialog class="aviso" id="aviso" aria-labelledby="aviso-titulo" aria-describedby="aviso-texto">
+    <div class="aviso-contenido">
+      <p class="aviso-marca" translate="no"><span class="aviso-logo" aria-hidden="true">A</span>AminoLabAr</p>
+      <h2 class="aviso-titulo" id="aviso-titulo">Antes de entrar</h2>
+      <p class="aviso-texto" id="aviso-texto">Este catálogo ofrece productos para uso exclusivo en investigación de laboratorio. Confirmá lo siguiente para continuar.</p>
+      <div class="aviso-opciones">
+        <label class="aviso-opcion">
+          <input class="aviso-input" type="checkbox" autocomplete="off">
+          <span class="aviso-caja">
+            <span class="casilla" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+            <span>Soy mayor de 18 años.</span>
+          </span>
+        </label>
+        <label class="aviso-opcion">
+          <input class="aviso-input" type="checkbox" autocomplete="off">
+          <span class="aviso-caja">
+            <span class="casilla" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+            <span>Compro para uso exclusivo en investigación de laboratorio, no para consumo humano.</span>
+          </span>
+        </label>
+      </div>
+      <div class="aviso-acciones">
+        <button class="boton boton-primario" id="aviso-entrar" type="button" disabled>Entrar al catálogo</button>
+        <button class="boton boton-secundario" id="aviso-salir" type="button">Salir</button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

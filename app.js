@@ -925,9 +925,77 @@ function renderPanel(t = totales(), foco = selectorDelFoco()) {
 
   const vistas = { 1: vistaCarrito, 2: vistaPago, 3: vistaConfirmar };
   const [cuerpo, pie] = vistas[state.paso](t);
+  const envioAntes = $("#panel-pie .envio:not([data-saliendo])");
+  const panelVisible = $("#panel").classList.contains("abierto");
   $("#panel-cuerpo").innerHTML = cuerpo;
   $("#panel-pie").innerHTML = pie;
+  const envioAhora = $("#panel-pie .envio");
+  if (panelVisible && envioAntes && envioAhora && envioAntes.classList.contains("gratis") !== envioAhora.classList.contains("gratis")) {
+    animarCambioEnvio(envioAntes, envioAhora);
+  }
   restaurarFoco(foco);
+}
+
+// "Envío a coordinar" ⇄ "Envío GRATIS": la barra se completa (o se vacía), el recuadro viejo
+// se desvanece mientras el alto se acomoda, y el nuevo entra en foco.
+function animarCambioEnvio(viejo, nuevo) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !nuevo.animate) return;
+  const llegada = "cubic-bezier(.16, 1, .3, 1)";
+  const salida = "cubic-bezier(.4, 0, 1, 1)";
+  const aGratis = nuevo.classList.contains("gratis");
+
+  // El recuadro nuevo nunca se mueve de lugar (si se moviera, su barra repetiría el llenado).
+  // El viejo se superpone encima, pegado arriba y abajo, y se desvanece.
+  viejo.dataset.saliendo = "";
+  viejo.setAttribute("aria-hidden", "true");
+  viejo.classList.add("envio-saliente");
+  viejo.style.bottom = "auto"; // primero, con su alto natural, para medirlo
+  nuevo.before(viejo);
+  const altoViejo = viejo.offsetHeight;
+  const altoNuevo = nuevo.offsetHeight;
+  viejo.style.top = `${nuevo.offsetTop}px`;
+  viejo.style.bottom = "";
+
+  // Al reinsertarse, la barra vieja repetiría su animación de llenado: la dejamos quieta y la movemos nosotros.
+  const barraVieja = $(".envio-progreso span", viejo);
+  const pausa = aGratis && barraVieja ? 260 : 0;
+  const entrada = pausa + 120;
+  if (barraVieja) {
+    barraVieja.style.animation = "none";
+    if (aGratis) barraVieja.animate({ transform: [barraVieja.style.transform, "scaleX(1)"] }, { duration: pausa, easing: llegada, fill: "forwards" });
+  }
+  // La barra nueva empieza a llenarse recién cuando el recuadro aparece.
+  const barraNueva = $(".envio-progreso span", nuevo);
+  if (barraNueva) barraNueva.style.animationDelay = `${entrada}ms`;
+
+  // El alto pasa del recuadro viejo al nuevo; el viejo lo acompaña porque está pegado abajo.
+  const total = pausa + 520;
+  nuevo.style.overflow = "hidden";
+  nuevo.animate(
+    [
+      { height: `${altoViejo}px` },
+      { height: `${altoViejo}px`, offset: pausa / total, easing: llegada },
+      { height: `${altoNuevo}px` },
+    ],
+    { duration: total },
+  );
+  viejo.animate(
+    [
+      { opacity: 1, transform: "none", filter: "blur(0)" },
+      { opacity: 0, transform: "translateY(-6px) scale(.98)", filter: "blur(4px)" },
+    ],
+    { duration: 240, delay: pausa, easing: salida, fill: "both" },
+  );
+  nuevo.animate(
+    [
+      { opacity: 0, transform: "translateY(8px) scale(.98)", filter: "blur(8px)" },
+      { opacity: 1, transform: "none", filter: "blur(0)" },
+    ],
+    { duration: 520, delay: entrada, easing: llegada, fill: "backwards" },
+  ).finished.then(() => {
+    viejo.remove();
+    nuevo.style.overflow = "";
+  }, () => {});
 }
 
 // Al redibujar el panel se recrean los botones: devolvemos el foco al equivalente.
@@ -1108,7 +1176,52 @@ function conectarEventos() {
   });
 }
 
+/* ---------- Aviso de ingreso ---------- */
+
+// Aparece en cada visita. Se entra solo con las dos casillas marcadas; "Salir" deja la web.
+const URL_SALIR = "https://www.google.com";
+
+function iniciarAviso() {
+  const aviso = $("#aviso");
+  if (!aviso || typeof aviso.showModal !== "function") return;
+  const casillas = [...aviso.querySelectorAll(".aviso-input")];
+  const entrar = $("#aviso-entrar");
+  let aceptado = false;
+
+  const actualizar = () => { entrar.disabled = !casillas.every((c) => c.checked); };
+  const abrir = () => {
+    document.documentElement.classList.add("sin-scroll");
+    aviso.showModal();
+  };
+
+  casillas.forEach((c) => { c.checked = false; }); // el navegador puede recordar casillas al recargar
+  actualizar();
+  aviso.addEventListener("change", actualizar);
+  // Escape no lo cierra; si el navegador lo cierra igual, vuelve a abrirse.
+  aviso.addEventListener("cancel", (e) => e.preventDefault());
+  aviso.addEventListener("close", () => {
+    if (!aceptado) abrir();
+  });
+
+  entrar.addEventListener("click", () => {
+    if (entrar.disabled) return;
+    aceptado = true;
+    aviso.classList.add("saliendo");
+    const cerrar = () => {
+      aviso.close();
+      aviso.classList.remove("saliendo");
+      document.documentElement.classList.remove("sin-scroll");
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) cerrar();
+    else setTimeout(cerrar, 240);
+  });
+  $("#aviso-salir").addEventListener("click", () => location.replace(URL_SALIR));
+
+  abrir();
+}
+
 function iniciar() {
+  iniciarAviso();
   esqueletoCatalogo = $("#catalogo").innerHTML;
   esqueletoChips = $("#chips-lista").innerHTML;
   renderDatos();
