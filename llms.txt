@@ -16,10 +16,14 @@
 ### GH / Hormona crecimiento
 - [Tesamorelin](https://aminolabarweb.vercel.app/#grupo-gh-hormona-crecimiento): 10mg: USD 80
 - [CJC-1295 Sin DAC + Ipamorelin](https://aminolabarweb.vercel.app/#grupo-gh-hormona-crecimiento): 10mg (5mg c/u): USD 65
+- [IGF-1 LR3](https://aminolabarweb.vercel.app/#grupo-gh-hormona-crecimiento): 1mg: USD 95
 
 ### Recuperación
 - [BPC-157 + TB-500](https://aminolabarweb.vercel.app/#grupo-recuperacion): 10mg (5mg c/u): USD 70
 - [BEAST100 (BPC-157 + TB-500 Fragment + GHK-Cu + KPV + Cartalax)](https://aminolabarweb.vercel.app/#grupo-recuperacion): 100mg (50mg GHK, 10mg BPC, 10mg TB, 10mg KPV, 20mg CART): USD 140
+
+### Energía / Mitocondria
+- [NAD+](https://aminolabarweb.vercel.app/#grupo-energia-mitocondria): 1000mg: USD 85
 
 ### Piel / Cobre
 - [GHK-Cu](https://aminolabarweb.vercel.app/#grupo-piel-cobre): 50mg: USD 40
