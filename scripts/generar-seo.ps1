@@ -8,7 +8,7 @@
 # =========================================================
 $ErrorActionPreference = "Stop"
 
-$SITIO    = "https://aminolabarweb.vercel.app/"
+$SITIO    = "https://www.aminolabar.com/"
 $MARCA    = "AminoLabAr"
 $EMAIL    = "info@aminolabar.com"
 $TELEFONO = "+54 9 221 522-7060"   # el mismo número de WhatsApp de app.js (CONFIG.WHATSAPP)

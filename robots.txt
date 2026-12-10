@@ -33,4 +33,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://aminolabarweb.vercel.app/sitemap.xml
+Sitemap: https://www.aminolabar.com/sitemap.xml
