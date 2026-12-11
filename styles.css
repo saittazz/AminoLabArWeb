@@ -796,12 +796,20 @@ a, button, label, input { touch-action: manipulation; }
   padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 999px;
-  background: var(--acento);
+  /* Banda de luz diagonal que cruza el botón cada tanto (wa-brillo). */
+  background:
+    linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .32) 50%, transparent 65%) -150% 0 / 250% 100% no-repeat,
+    var(--acento);
   box-shadow: 0 2px 4px rgba(14, 107, 78, .2), 0 14px 32px -10px rgba(14, 107, 78, .55);
   color: #fff;
   text-decoration: none;
   translate: 0 var(--sube);
-  animation: wa-entra .7s var(--llegada) .6s both;
+  /* Entrada, y después en loop: resplandor que respira, brillo que pasa y un flote mínimo. */
+  animation:
+    wa-entra .7s var(--llegada) .6s both,
+    wa-glow 3.2s ease-in-out 1.3s infinite,
+    wa-brillo 4.5s ease-in-out 2s infinite,
+    wa-flota 4s ease-in-out 1.3s infinite;
   transition: translate .5s var(--llegada), box-shadow .2s, scale .15s var(--llegada);
 }
 body.con-barra .wa-flotante { --sube: -70px; }
@@ -831,7 +839,10 @@ body.con-barra .wa-flotante { --sube: -70px; }
 .wa-flotante:active::after { opacity: .14; }
 .wa-flotante:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 
-.wa-flotante-logo { width: 24px; height: 24px; flex: 0 0 24px; fill: currentColor; }
+.wa-flotante-logo {
+  width: 24px; height: 24px; flex: 0 0 24px; fill: currentColor;
+  animation: wa-logo-glow 3.2s ease-in-out 1.3s infinite;
+}
 
 /* El texto se despliega al pasar el mouse (solo con puntero). */
 .wa-flotante-texto {
@@ -857,6 +868,25 @@ body.con-barra .wa-flotante { --sube: -70px; }
 @keyframes wa-latido {
   0% { opacity: .45; transform: scale(1); }
   80%, 100% { opacity: 0; transform: scale(1.6); }
+}
+/* Resplandor verde que crece y baja suave alrededor del botón. */
+@keyframes wa-glow {
+  0%, 100% { box-shadow: 0 2px 4px rgba(14, 107, 78, .2), 0 14px 32px -10px rgba(14, 107, 78, .55), 0 0 0 0 rgba(37, 211, 102, 0); }
+  50% { box-shadow: 0 2px 4px rgba(14, 107, 78, .22), 0 16px 36px -10px rgba(14, 107, 78, .6), 0 0 22px 4px rgba(37, 211, 102, .38); }
+}
+/* La banda de luz cruza en el primer tramo y el resto del ciclo descansa. */
+@keyframes wa-brillo {
+  0% { background-position: -150% 0, 0 0; }
+  35%, 100% { background-position: 250% 0, 0 0; }
+}
+/* Flote casi imperceptible: 2px arriba y un giro de medio grado. */
+@keyframes wa-flota {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-.5deg); }
+}
+@keyframes wa-logo-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+  50% { filter: drop-shadow(0 0 4px rgba(255, 255, 255, .7)); }
 }
 
 /* ---------- Panel del carrito ---------- */
