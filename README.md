@@ -29,6 +29,19 @@ Mirá `sample-productos.csv` como ejemplo: lo podés importar en la pestaña (Ar
 |---|---|
 | descripcion | El texto que va debajo del título. |
 
+**Pestaña `Proximos`** (opcional): los productos que todavía no llegaron. Aparecen en la sección "Próximos ingresos" (la página con `#proximos` al final del link), en los accesos de arriba y abajo del catálogo, en el botón flotante y en la ventana de novedad. Sin filas activas, nada de eso se muestra.
+
+| grupo | producto | descripcion | imagen_url | variante | precio_usd | llega_estimado | activo | orden |
+|---|---|---|---|---|---|---|---|---|
+| Recuperación | BPC-157 | Curar lesiones… | | 10mg | 40 | Lunes 21/12 | SI | 1 |
+
+- Una tarjeta por fila. No se pueden agregar al carrito: cada una tiene el botón **"Avisame cuando llegue"**, que abre WhatsApp con el producto ya escrito.
+- **llega_estimado**: texto libre, se muestra tal cual con la etiqueta "Llegada estimada". Escribilo con el día (`Lunes 21/12`, `Mediados de enero`) para que Excel no lo convierta en fecha. Si todos tienen la misma, también se menciona en los accesos y la novedad.
+- **precio_usd**: si queda vacío, la tarjeta no muestra precio.
+- Cuando un producto llega, borralo de esta hoja (o poné `NO` en activo) y cargalo en `Productos` con su stock.
+
+Mientras `SHEET_ID` esté vacío, la página usa `proximos-ingresos.csv`. La ventana de novedad se ve una sola vez por visitante; para volver a mostrarla a todos, cambiá `NOVEDAD` en `CONFIG` (en `app.js`).
+
 ## 2. Publicala
 
 En la planilla: **Compartir → Acceso general → "Cualquier persona con el enlace" → Lector**. Sin esto, la página no puede leer los datos.

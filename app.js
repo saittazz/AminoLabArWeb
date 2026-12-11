@@ -11,12 +11,18 @@ const CONFIG = {
   DESCUENTO_USDT: 0.05,
   MIN_UNIDADES_ENVIO_GRATIS: 2,
   MOSTRAR_AVISO: false, // ventana "Antes de entrar" al abrir la web: true para mostrarla
+  // Ventana de novedad sobre "Próximos ingresos". Se ve una sola vez por visitante; para que la vean
+  // todos de nuevo, cambiá este texto (por ejemplo "proximos-2"). Vacío ("") la apaga.
+  NOVEDAD: "proximos-1",
 };
 
 const DOLAR_API = "https://dolarapi.com/v1/dolares/blue";
 const DOLAR_CADA_MS = 5 * 60 * 1000;
 const CSV_EJEMPLO = "sample-productos.csv";
+const CSV_PROXIMOS = "proximos-ingresos.csv";
 const CLAVE_CARRITO = "aminolabar-carrito";
+const CLAVE_NOVEDAD = "aminolabar-novedad";
+const COLUMNAS_PROXIMOS = ["grupo", "producto", "descripcion", "imagen_url", "variante", "precio_usd", "llega_estimado", "activo", "orden"];
 const DESCRIPCION_POR_DEFECTO = `En AminoLabAr trabajamos con péptidos de investigación. Priorizamos la calidad y compartimos los certificados de análisis (COA) para que puedas consultar la información de los productos. Seguimos estudiando y revisando las publicaciones sobre los péptidos que ofrecemos.
 
 Por WhatsApp te atendemos nosotros. Podés consultar por los productos, pedir sus certificados y contar con atención personalizada antes y después de tu compra.
@@ -40,6 +46,10 @@ const ICONOS = {
   chevron: svg('<path d="M6 9l6 6 6-6"/>'),
   alerta: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>'),
   carrito: svg('<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/>'),
+  calendario: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  flecha: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  volver: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  destello: '<svg class="icono destello" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5l1.9 5.6 5.6 1.9-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.9z"/><path d="M18.5 13.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>',
   whatsapp: svg('<path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.91-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.42-.08-.12-.27-.2-.57-.34M12.05 21.78h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89a11.82 11.82 0 0 0-3.48-8.41z"/>'),
 };
 
@@ -64,6 +74,8 @@ const state = {
   metodo: null,
   panelAbierto: false,
   quitado: null, // { id, cantidad, posicion } del último ítem quitado, mientras se puede deshacer
+  proximos: [], // productos de "Próximos ingresos" (una entrada por fila de la hoja)
+  scrollCatalogo: 0, // dónde estaba el catálogo al pasar a "Próximos ingresos", para volver ahí
 };
 
 let primerDolar;
@@ -193,15 +205,21 @@ function crearIdUnico() {
   };
 }
 
-function armarCatalogo(filas) {
-  const [encabezado = [], ...datos] = filas;
+// Posición de cada columna según los encabezados de la fila 1 (pueden venir en cualquier orden).
+function indiceColumnas(encabezado, columnas) {
   const nombres = encabezado.map((t) => normalizar(t).replace(/\s+/g, "_"));
   const indice = {};
-  COLUMNAS.forEach((columna, posicion) => {
+  columnas.forEach((columna, posicion) => {
     let i = nombres.indexOf(columna);
     if (i === -1) i = nombres.findIndex((n) => n.startsWith(columna));
     indice[columna] = i === -1 ? posicion : i; // sin encabezado reconocible, se usa el orden esperado
   });
+  return indice;
+}
+
+function armarCatalogo(filas) {
+  const [encabezado = [], ...datos] = filas;
+  const indice = indiceColumnas(encabezado, COLUMNAS);
 
   const registros = [];
   datos.forEach((fila, pos) => {
@@ -627,6 +645,7 @@ function renderCatalogo() {
   observarSecciones();
   actualizarTarjetas();
   prepararEntradas();
+  actualizarPlegarTodo();
 }
 
 // Muestra "Ver más" solo en las descripciones que quedan cortadas (primero mide todas, después escribe).
@@ -705,10 +724,11 @@ function plegarGrupo(boton) {
   seccion.turnoPlegado = turno;
   boton.setAttribute("aria-expanded", String(abrir));
   seccion.classList.toggle("plegado", !abrir);
+  actualizarPlegarTodo();
 
   const tarjetas = [...grilla.children];
   const siguientes = [...seccion.parentElement.children].slice([...seccion.parentElement.children].indexOf(seccion) + 1);
-  siguientes.push($("#pie"));
+  siguientes.push(...[$("#promo-abajo"), $("#pie")].filter((el) => !el.hidden));
   [...tarjetas, ...siguientes].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   // Las tarjetas que todavía no entraron con el scroll quedan visibles; acá manda esta animación.
   tarjetas.forEach((el) => {
@@ -755,6 +775,61 @@ function plegarGrupo(boton) {
     deslizarSiguientes(() => { grilla.hidden = true; });
     tarjetas.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   }, 240 + retraso(tarjetas.length - 1));
+}
+
+// El botón de la barra de categorías dice "Contraer todo" si están todas abiertas; si no, "Expandir todo".
+function actualizarPlegarTodo() {
+  const botones = [...document.querySelectorAll("#catalogo .grupo-boton")];
+  const boton = $("#plegar-todo");
+  boton.hidden = !botones.length;
+  const todasAbiertas = botones.every((b) => b.getAttribute("aria-expanded") === "true");
+  boton.setAttribute("aria-expanded", String(todasAbiertas));
+  $("#plegar-todo-texto").textContent = todasAbiertas ? "Contraer todo" : "Expandir todo";
+}
+
+// Pliega o despliega todas las categorías de una vez. Sin el deslizado de a una: con muchas
+// a la vez, el catálogo se reacomoda de golpe y entra en foco.
+function plegarTodos() {
+  const abrir = $("#plegar-todo").getAttribute("aria-expanded") !== "true";
+  const secciones = [...document.querySelectorAll("#catalogo .grupo[id]")]
+    .filter((s) => ($(".grupo-boton", s).getAttribute("aria-expanded") === "true") !== abrir);
+  if (!secciones.length) return;
+  const catalogo = $("#catalogo");
+  // Si se pliega desde más abajo, se vuelve al comienzo del catálogo (justo bajo la barra de categorías).
+  const inicio = catalogo.getBoundingClientRect().top + window.scrollY - $("#chips").offsetHeight;
+
+  let orden = 0;
+  secciones.forEach((seccion) => {
+    seccion.turnoPlegado = (seccion.turnoPlegado || 0) + 1; // anula un plegado individual a medio camino
+    $(".grupo-boton", seccion).setAttribute("aria-expanded", String(abrir));
+    seccion.classList.toggle("plegado", !abrir);
+    const grilla = $(".grilla", seccion);
+    const tarjetas = [...grilla.children];
+    tarjetas.forEach((el) => {
+      el.getAnimations().forEach((a) => a.cancel());
+      el.classList.add("visible");
+      observadorEntradas?.unobserve(el);
+    });
+    grilla.hidden = !abrir;
+    grilla.inert = !abrir;
+    if (abrir && !reduceMovimiento.matches) {
+      tarjetas.forEach((el) => el.animate([
+        { opacity: 0, filter: "blur(4px)", transform: "translateY(-14px)" },
+        { opacity: 1, filter: "blur(0)", transform: "none" },
+      ], { duration: 380, delay: Math.min(orden++, 8) * 40, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "backwards" }));
+    }
+  });
+  [catalogo, $("#promo-abajo"), $("#pie")].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+
+  if (!abrir && window.scrollY > inicio) subir(inicio);
+  if (!abrir && !reduceMovimiento.matches) {
+    catalogo.animate(
+      [{ opacity: .3, filter: "blur(4px)", transform: "translateY(8px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }],
+      { duration: 360, easing: "cubic-bezier(.16, 1, .3, 1)" }
+    );
+  }
+  actualizarPlegarTodo();
+  anunciar(abrir ? "Todas las categorías desplegadas" : "Todas las categorías plegadas");
 }
 
 /* ---------- Chips de grupos ---------- */
@@ -1077,7 +1152,7 @@ async function cambiarDePaso(direccion) {
   });
 }
 
-const FUERA_DEL_PANEL = ["saltar", "encabezado", "chips", "catalogo", "pie", "barra"];
+const FUERA_DEL_PANEL = ["saltar", "encabezado", "promo-arriba", "chips", "catalogo", "promo-abajo", "proximos", "pie", "barra", "proximos-flotante"];
 
 function abrirPanel() {
   if (state.panelAbierto) return;
@@ -1105,6 +1180,226 @@ function cerrarPanel() {
   document.documentElement.classList.remove("sin-scroll");
   FUERA_DEL_PANEL.forEach((id) => { $(`#${id}`).inert = false; });
   ultimoFoco?.focus?.({ preventScroll: true });
+}
+
+/* ---------- Próximos ingresos ---------- */
+
+// Una tarjeta por fila de la hoja; solo las filas con activo = SI.
+function armarProximos(filas) {
+  const [encabezado = [], ...datos] = filas;
+  const indice = indiceColumnas(encabezado, COLUMNAS_PROXIMOS);
+  const idUnico = crearIdUnico();
+  const lista = [];
+  datos.forEach((fila, pos) => {
+    const valor = (columna) => (fila[indice[columna]] ?? "").trim();
+    if (normalizar(valor("activo")) !== "si" || !valor("producto")) return;
+    lista.push({
+      pos,
+      id: idUnico(`proximo-${slug(valor("producto"))}-${slug(valor("variante") || "unica")}`),
+      grupo: valor("grupo"),
+      nombre: valor("producto"),
+      descripcion: valor("descripcion"),
+      imagen: urlImagen(valor("imagen_url")),
+      variante: valor("variante"),
+      precioUsd: parseNumero(valor("precio_usd")),
+      llega: valor("llega_estimado"),
+      orden: parseNumero(valor("orden")),
+    });
+  });
+  const orden = (r) => (Number.isFinite(r.orden) ? r.orden : Infinity);
+  return lista.sort((a, b) => orden(a) - orden(b) || a.pos - b.pos);
+}
+
+async function cargarProximos() {
+  try {
+    const usarEjemplo = !CONFIG.SHEET_ID.trim();
+    const csv = await pedirTexto(usarEjemplo ? CSV_PROXIMOS : urlHoja("Proximos"));
+    state.proximos = armarProximos(parseCSV(csv));
+  } catch (error) {
+    // Sin la hoja, la sección y sus accesos simplemente no aparecen.
+    console.warn("No se pudieron leer los próximos ingresos:", error);
+    state.proximos = [];
+  }
+  await primerDolar; // los precios en pesos usan la cotización
+  renderProximos();
+  mostrarNovedad();
+}
+
+// Si todos llegan el mismo día, se menciona en los accesos y en la novedad.
+function llegadaComun() {
+  const fechas = new Set(state.proximos.map((p) => p.llega).filter(Boolean));
+  return fechas.size === 1 ? [...fechas][0] : "";
+}
+
+const cantidadProximos = (n) => (n === 1 ? "1 producto nuevo en camino" : `${n} productos nuevos en camino`);
+
+const linkAvisame = (p) => {
+  const nombre = [p.nombre, p.variante].filter(Boolean).join(" ");
+  return `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(`Hola! Quiero que me avisen cuando llegue ${nombre} (próximos ingresos).`)}`;
+};
+
+function htmlPromo() {
+  const n = state.proximos.length;
+  const fecha = llegadaComun();
+  const nombres = [...new Set(state.proximos.map((p) => p.nombre))];
+  const visibles = nombres.slice(0, 4).map((nombre) => `<span class="promo-nombre">${esc(nombre)}</span>`).join("");
+  const resto = nombres.length > 4 ? `<span class="promo-nombre promo-mas">+${nombres.length - 4} más</span>` : "";
+  return `
+    <a class="promo-tarjeta" href="#proximos">
+      <span class="promo-etiqueta">${ICONOS.destello}Nuevo · Próximos ingresos</span>
+      <span class="promo-titulo">${cantidadProximos(n)}</span>
+      <span class="promo-texto">${fecha ? `Llegada estimada: <strong>${esc(fecha)}</strong>. ` : ""}Mirá cuáles son y pedí que te avisemos cuando lleguen.</span>
+      <span class="promo-nombres">${visibles}${resto}</span>
+      <span class="boton-luces promo-boton">Ver próximos ingresos ${ICONOS.flecha}</span>
+    </a>`;
+}
+
+function htmlProximo(p) {
+  const inicial = esc((p.nombre.match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase());
+  const media = p.imagen
+    ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" width="800" height="600" loading="lazy" decoding="async" data-inicial="${inicial}">`
+    : htmlPlaceholder(inicial);
+  const descripcion = p.descripcion
+    ? `<p class="producto-desc">${esc(p.descripcion)}</p>
+       <button class="ver-mas" type="button" data-accion="ver-mas" aria-expanded="false" hidden>Ver más</button>`
+    : "";
+  const precio = p.precioUsd > 0
+    ? `<p class="proximo-precio">
+         <span class="precio-ars" data-usd="${p.precioUsd}">${formatoPesos(pesos(p.precioUsd))}</span>
+         <span class="precio-usd">${formatoUsd(p.precioUsd)}</span>
+       </p>`
+    : "";
+  return `
+    <article class="tarjeta tarjeta-proxima" id="${p.id}">
+      <div class="tarjeta-media">${media}</div>
+      <div class="proximo-titulo">
+        <p class="proximo-sello">${ICONOS.destello}<span>Próximamente</span></p>
+        <h3 class="producto-nombre">${esc(p.nombre)}</h3>
+        <p class="proximo-variante">${esc([p.variante, p.grupo].filter(Boolean).join(" · "))}</p>
+      </div>
+      ${descripcion}
+      <div class="proximo-datos">
+        <p class="proximo-llegada">${ICONOS.calendario}<span><small>Llegada estimada</small><strong>${esc(p.llega || "A confirmar")}</strong></span></p>
+        ${precio}
+      </div>
+      <a class="boton boton-wa boton-ancho" href="${esc(linkAvisame(p))}" target="_blank" rel="noopener">${ICONOS.whatsapp} Avisame cuando llegue</a>
+    </article>`;
+}
+
+function renderProximos() {
+  const n = state.proximos.length;
+  ["#promo-arriba", "#promo-abajo"].forEach((selector) => {
+    const promo = $(selector);
+    promo.innerHTML = n ? htmlPromo() : "";
+    promo.hidden = !n;
+  });
+  $("#proximos-flotante").hidden = !n;
+  $("#proximos-cantidad").textContent = n;
+
+  const grilla = $("#proximos-grilla");
+  grilla.setAttribute("aria-busy", "false");
+  grilla.innerHTML = state.proximos.map(htmlProximo).join("");
+  $("#proximos-vacio").hidden = n > 0;
+  const fecha = llegadaComun();
+  $("#proximos-resumen").textContent = n ? `${cantidadProximos(n)}${fecha ? ` · Llegada estimada: ${fecha}` : ""}` : "";
+  prepararDescripciones();
+}
+
+/* ---------- Vistas: catálogo y próximos ingresos ---------- */
+
+// "Próximos ingresos" es una pestaña dentro de la misma página: se abre con #proximos en la dirección,
+// así funcionan el botón "atrás" del navegador y los links compartidos.
+let vistaActual = "catalogo";
+const enProximos = () => location.hash === "#proximos";
+const subir = (top) => window.scrollTo({ top, behavior: "instant" });
+
+function aplicarVista() {
+  const proximos = enProximos();
+  const nueva = proximos ? "proximos" : "catalogo";
+  if (nueva === vistaActual) return;
+  if (proximos) state.scrollCatalogo = window.scrollY;
+  vistaActual = nueva;
+  document.body.classList.toggle("vista-proximos", proximos);
+  $("#proximos").hidden = !proximos;
+  prepararDescripciones(); // las tarjetas ocultas no se pueden medir hasta que se ven
+
+  if (proximos) {
+    subir($("#proximos").getBoundingClientRect().top + window.scrollY);
+    $("#proximos").focus({ preventScroll: true });
+    if (!reduceMovimiento.matches) {
+      $("#proximos").animate(
+        [{ opacity: 0, filter: "blur(6px)", transform: "translateY(12px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }],
+        { duration: 500, easing: "cubic-bezier(.16, 1, .3, 1)" }
+      );
+    }
+    return;
+  }
+  // De vuelta al catálogo: a un grupo si el link lo pide, si no, a donde estaba.
+  const grupo = location.hash.startsWith("#grupo-") ? document.getElementById(location.hash.slice(1)) : null;
+  if (grupo) grupo.scrollIntoView();
+  else subir(state.scrollCatalogo);
+}
+
+/* ---------- Novedad al abrir la web ---------- */
+
+function novedadVista() {
+  try { return localStorage.getItem(CLAVE_NOVEDAD) === CONFIG.NOVEDAD; } catch { return false; }
+}
+
+function marcarNovedadVista() {
+  try { localStorage.setItem(CLAVE_NOVEDAD, CONFIG.NOVEDAD); } catch { /* sin almacenamiento: se verá otra vez */ }
+}
+
+function mostrarNovedad() {
+  const dialogo = $("#novedad");
+  if (!dialogo || typeof dialogo.showModal !== "function") return;
+  if (!CONFIG.NOVEDAD || !state.proximos.length || novedadVista()) return;
+  if (enProximos()) return marcarNovedadVista(); // ya entró directo a la sección
+  // Si está la ventana "Antes de entrar", la novedad espera a que se acepte.
+  const aviso = $("#aviso");
+  if (aviso?.open) {
+    aviso.addEventListener("close", () => setTimeout(mostrarNovedad, 350), { once: true });
+    return;
+  }
+  const fecha = llegadaComun();
+  $("#novedad-dato").innerHTML = `${ICONOS.destello}<span>${cantidadProximos(state.proximos.length)}${fecha ? ` · Llegada estimada: <strong>${esc(fecha)}</strong>` : ""}</span>`;
+  // Un momento después de que se ve la página, para que no tape la primera impresión.
+  setTimeout(() => {
+    if (dialogo.open || enProximos() || state.panelAbierto) return;
+    document.documentElement.classList.add("sin-scroll");
+    dialogo.showModal();
+    marcarNovedadVista();
+  }, 900);
+}
+
+function cerrarNovedad(irAProximos) {
+  const dialogo = $("#novedad");
+  if (!dialogo.open || dialogo.classList.contains("saliendo")) return;
+  dialogo.classList.add("saliendo");
+  const cerrar = () => {
+    dialogo.close();
+    dialogo.classList.remove("saliendo");
+    document.documentElement.classList.remove("sin-scroll");
+    if (irAProximos) location.hash = "proximos";
+  };
+  if (reduceMovimiento.matches) cerrar();
+  else setTimeout(cerrar, 240);
+}
+
+function conectarNovedad() {
+  const dialogo = $("#novedad");
+  if (!dialogo) return;
+  $("#novedad-ver").addEventListener("click", () => cerrarNovedad(true));
+  $("#novedad-despues").addEventListener("click", () => cerrarNovedad(false));
+  dialogo.addEventListener("cancel", (e) => {
+    e.preventDefault(); // Escape cierra con la misma animación
+    cerrarNovedad(false);
+  });
+  // Tocar el velo de afuera también la cierra.
+  dialogo.addEventListener("click", (e) => {
+    if (e.target === dialogo) cerrarNovedad(false);
+  });
+  dialogo.addEventListener("close", () => document.documentElement.classList.remove("sin-scroll"));
 }
 
 /* ---------- Avisos ---------- */
@@ -1155,6 +1450,22 @@ function conectarEventos() {
   catalogo.addEventListener("error", (e) => {
     if (e.target.tagName === "IMG") e.target.outerHTML = htmlPlaceholder(e.target.dataset.inicial || "?");
   }, true);
+
+  const proximos = $("#proximos");
+  proximos.addEventListener("click", (e) => {
+    const boton = e.target.closest('[data-accion="ver-mas"]');
+    if (!boton) return;
+    const abierta = $(".producto-desc", boton.closest(".tarjeta")).classList.toggle("expandida");
+    boton.textContent = abierta ? "Ver menos" : "Ver más";
+    boton.setAttribute("aria-expanded", String(abierta));
+  });
+  proximos.addEventListener("error", (e) => {
+    if (e.target.tagName === "IMG") e.target.outerHTML = htmlPlaceholder(e.target.dataset.inicial || "?");
+  }, true);
+  window.addEventListener("hashchange", aplicarVista);
+  conectarNovedad();
+
+  $("#plegar-todo").addEventListener("click", plegarTodos);
 
   $("#chips-lista").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
@@ -1265,7 +1576,9 @@ function iniciar() {
   conectarEventos();
   primerDolar = actualizarDolar();
   setInterval(actualizarDolar, DOLAR_CADA_MS);
+  aplicarVista();
   cargarCatalogo();
+  cargarProximos();
 }
 
 iniciar();

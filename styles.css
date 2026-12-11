@@ -235,11 +235,16 @@ a, button, label, input { touch-action: manipulation; }
 }
 .chips[hidden] { display: none; }
 
+/* Los chips se desplazan de costado; el botón de plegar todo queda fijo a la derecha. */
+.chips-fila { display: flex; align-items: center; gap: 4px; }
 .chips-lista {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 8px;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  /* Hasta el borde de la pantalla a la izquierda, para que el desvanecido caiga sobre el margen. */
+  margin-left: calc(-1 * max(var(--margen), env(safe-area-inset-left)));
+  padding: 10px 16px 10px max(var(--margen), env(safe-area-inset-left));
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
@@ -280,6 +285,35 @@ a, button, label, input { touch-action: manipulation; }
 .chip.activo { border-color: var(--texto); color: #fff; }
 .chip.activo::before { opacity: 1; transform: none; }
 .chip:active { transform: scale(.97); }
+
+.plegar-todo {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: .875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .15s var(--llegada);
+}
+.plegar-todo[hidden] { display: none; }
+.plegar-todo .icono { width: 18px; height: 18px; }
+/* Las dos flechas apuntan hacia adentro (contraer) o hacia afuera (expandir) y giran al cambiar. */
+.plegar-todo path { transition: transform .4s var(--llegada); transform-box: fill-box; transform-origin: center; }
+.plegar-todo[aria-expanded="true"] .plegar-todo-arriba { transform: translateY(1px) rotate(180deg); }
+.plegar-todo[aria-expanded="true"] .plegar-todo-abajo { transform: translateY(-1px) rotate(180deg); }
+.plegar-todo:active { transform: scale(.97); }
+.plegar-todo:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (hover: hover) {
+  .plegar-todo:hover { border-style: solid; border-color: var(--texto); }
+}
 
 /* ---------- Catálogo ---------- */
 
@@ -887,6 +921,377 @@ body.con-barra .wa-flotante { --sube: -70px; }
 @keyframes wa-logo-glow {
   0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
   50% { filter: drop-shadow(0 0 4px rgba(255, 255, 255, .7)); }
+}
+
+/* ---------- Botón con luces (Próximos ingresos) ---------- */
+
+/* Píldora oscura con un borde de luz verde que gira, una franja de brillo que la cruza
+   y un resplandor que respira. Se usa en el botón flotante, en los accesos y en la novedad. */
+@property --giro {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.boton-luces {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .38) 50%, transparent 62%) -150% 0 / 250% 100% no-repeat padding-box,
+    linear-gradient(135deg, #22262E, #0F1115) padding-box,
+    conic-gradient(from var(--giro), #0E6B4E, #3DDC97 60deg, #EFFFF7 90deg, #3DDC97 120deg, #0E6B4E 180deg, #3DDC97 240deg, #EFFFF7 270deg, #3DDC97 300deg, #0E6B4E) border-box;
+  box-shadow: 0 10px 28px -10px rgba(14, 107, 78, .6);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  animation:
+    luces-giro 3.5s linear infinite,
+    luces-brillo 4s ease-in-out 1s infinite,
+    luces-glow 2.8s ease-in-out infinite;
+  transition: scale .15s var(--llegada), filter .2s;
+}
+.boton-luces .icono { width: 20px; height: 20px; }
+.boton-luces .destello { color: #7CF0BC; }
+.boton-luces:active { scale: .97; }
+.boton-luces:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.boton-luces-grande { width: 100%; min-height: 58px; font-size: 1.0625rem; }
+
+/* Estrellita de cuatro puntas que titila. */
+.icono.destello {
+  fill: currentColor;
+  stroke: none;
+  transform-origin: center;
+  animation: destello 2.4s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+  .boton-luces:hover { filter: brightness(1.15); }
+}
+
+@keyframes luces-giro {
+  to { --giro: 360deg; }
+}
+@keyframes luces-brillo {
+  0% { background-position: -150% 0, 0 0, 0 0; }
+  40%, 100% { background-position: 250% 0, 0 0, 0 0; }
+}
+@keyframes luces-glow {
+  0%, 100% { box-shadow: 0 10px 28px -10px rgba(14, 107, 78, .6), 0 0 0 0 rgba(61, 220, 151, 0); }
+  50% { box-shadow: 0 12px 32px -10px rgba(14, 107, 78, .7), 0 0 24px 3px rgba(61, 220, 151, .45); }
+}
+@keyframes destello {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(.78) rotate(25deg); opacity: .7; }
+}
+
+/* ---------- Botón flotante de Próximos ingresos ---------- */
+
+/* Abajo a la izquierda, siempre a la vista (el de WhatsApp queda a la derecha). */
+.proximos-flotante {
+  --sube: 0px;
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 35;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 9px 0 16px;
+  font-size: .9375rem;
+  translate: 0 var(--sube);
+  animation:
+    wa-entra .7s var(--llegada) .9s both,
+    luces-giro 3.5s linear infinite,
+    luces-brillo 4s ease-in-out 2s infinite,
+    luces-glow 2.8s ease-in-out infinite,
+    wa-flota 4s ease-in-out 1.6s infinite;
+  transition: translate .5s var(--llegada), scale .15s var(--llegada), filter .2s;
+}
+.proximos-flotante[hidden],
+.promo[hidden],
+.proximos[hidden] { display: none; }
+.proximos-flotante-cantidad {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #3DDC97;
+  color: #072A1D;
+  font-size: .8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+/* Que no tape el pie de página. */
+body:has(.proximos-flotante:not([hidden])) .pie { padding-bottom: 100px; }
+
+/* ---------- Accesos a Próximos ingresos (arriba y abajo del catálogo) ---------- */
+
+.promo { padding-top: 4px; padding-bottom: 24px; }
+.promo-abajo { padding-top: 0; padding-bottom: 48px; }
+
+.promo-tarjeta {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  overflow: hidden;
+  padding: 24px 20px;
+  border-radius: 24px;
+  background: #121418;
+  box-shadow: 0 1px 2px rgba(21, 23, 28, .08), 0 24px 48px -24px rgba(14, 107, 78, .55);
+  color: #fff;
+  text-decoration: none;
+  transition: transform .3s var(--llegada);
+}
+/* Papel milimetrado claro, como el encabezado pero en negativo. */
+.promo-tarjeta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(to left, #000, transparent 80%);
+  mask-image: linear-gradient(to left, #000, transparent 80%);
+}
+/* Aura verde que se desplaza despacio. */
+.promo-tarjeta::after {
+  content: "";
+  position: absolute;
+  top: -220px;
+  right: -160px;
+  z-index: -1;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(61, 220, 151, .42), rgba(14, 107, 78, .18) 55%, transparent);
+  pointer-events: none;
+  animation: promo-aura 7s ease-in-out infinite alternate;
+}
+.promo-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid rgba(61, 220, 151, .35);
+  border-radius: 999px;
+  background: rgba(61, 220, 151, .1);
+  color: #7CF0BC;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.promo-etiqueta .icono { width: 16px; height: 16px; }
+.promo-titulo {
+  font-size: clamp(1.625rem, 6.4vw, 2.5rem);
+  font-weight: 800;
+  font-stretch: 120%;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.promo-texto { max-width: 40rem; color: rgba(255, 255, 255, .75); }
+.promo-texto strong { color: #fff; }
+.promo-nombres { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.promo-nombre {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.promo-mas { color: #7CF0BC; }
+.promo-boton { justify-self: stretch; margin-top: 4px; }
+.promo-boton .icono { transition: transform .3s var(--llegada); }
+.promo-tarjeta:active { transform: scale(.99); }
+.promo-tarjeta:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+
+@media (hover: hover) {
+  .promo-tarjeta:hover { transform: translateY(-2px); }
+  .promo-tarjeta:hover .promo-boton { filter: brightness(1.15); }
+  .promo-tarjeta:hover .promo-boton .icono:last-child { transform: translateX(4px); }
+}
+
+@keyframes promo-aura {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-120px, 60px) scale(1.15); }
+}
+
+/* ---------- Pestaña Próximos ingresos ---------- */
+
+/* Mientras está abierta, el catálogo y sus accesos se ocultan. */
+body.vista-proximos :is(#promo-arriba, #chips, #catalogo, #promo-abajo, #proximos-flotante) { display: none !important; }
+
+.proximos { padding-top: 8px; padding-bottom: 56px; }
+.proximos:focus { outline: none; }
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--texto-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.volver:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 8px; }
+
+.proximos-cabecera {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 46rem;
+  margin: 12px 0 28px;
+}
+.proximos-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.proximos-etiqueta .icono { width: 16px; height: 16px; }
+.proximos-titulo {
+  font-size: clamp(2rem, 9vw, 3.75rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.proximos-texto { color: var(--texto-2); font-size: 1.0625rem; line-height: 1.55; }
+.proximos-texto strong { color: var(--texto); }
+.proximos-resumen { color: var(--acento); font-weight: 700; }
+.proximos-resumen:empty { display: none; }
+.proximos-final { display: flex; justify-content: center; margin-top: 32px; }
+
+.tarjeta > .proximo-titulo { grid-column: 2; }
+.proximo-titulo { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.proximo-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--texto);
+  color: #fff;
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.proximo-sello .icono { width: 13px; height: 13px; color: #7CF0BC; }
+.proximo-variante { color: var(--texto-3); font-size: .875rem; font-weight: 600; }
+.proximo-variante:empty { display: none; }
+
+.proximo-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+}
+.proximo-llegada { display: flex; align-items: center; gap: 10px; }
+.proximo-llegada .icono { color: var(--acento); }
+.proximo-llegada span { display: grid; line-height: 1.25; }
+.proximo-llegada small {
+  color: var(--texto-3);
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.proximo-llegada strong { font-weight: 700; }
+.proximo-precio { display: grid; justify-items: end; line-height: 1.2; }
+
+/* ---------- Novedad al abrir la web ---------- */
+
+.novedad-sello {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--texto);
+  color: #fff;
+  font-size: .6875rem;
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.novedad-dato {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radio-chico);
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.novedad-dato:empty { display: none; }
+.novedad-dato .icono { width: 18px; height: 18px; }
+.novedad-acciones { display: grid; gap: 4px; margin-top: 4px; }
+.novedad-despues {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: none;
+  color: var(--texto-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+.novedad-despues:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+@media (hover: hover) {
+  .volver:hover,
+  .novedad-despues:hover { color: var(--texto); }
+}
+
+@media (min-width: 640px) {
+  .tarjeta-proxima > .boton-wa { margin-top: auto; }
+}
+
+@media (min-width: 900px) {
+  .promo-tarjeta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 40px;
+    padding: 36px 40px;
+  }
+  .promo-tarjeta > * { grid-column: 1; }
+  .promo-boton { grid-column: 2; grid-row: 1 / span 4; justify-self: end; min-height: 58px; padding: 0 28px; font-size: 1.0625rem; }
+  .proximos { padding-top: 24px; }
+}
+
+@media (max-width: 899px) {
+  body.con-barra .proximos-flotante { --sube: -70px; }
 }
 
 /* ---------- Panel del carrito ---------- */
